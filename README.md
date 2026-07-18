@@ -27,6 +27,28 @@ node server.js --port 8123 --host 0.0.0.0
 
 `npx serve`、VS Code Live Server 等均可，同样请通过 `localhost` 访问。
 
+## 部署
+
+### 部署到 Render（静态托管，免费）
+
+1. 把本仓库 push 到 GitHub/GitLab；
+2. Render 控制台 → **New → Static Site** → 选择该仓库；
+3. Build Command 留空，**Publish Directory 留空或填 `.`** → Create Static Site 即可；
+   （仓库根目录的 `render.yaml` 是等价的 Blueprint 配置，`runtime: static` + `staticPublishPath: ./`，
+   也可用 New → Blueprint 一键部署。）
+4. Render 分配的 `https://xxx.onrender.com` 是 HTTPS 安全上下文，**摄像头与手势识别可直接使用**。
+
+### 完全自给自足：本地 vendor 说明
+
+`vendor/` 内置了手势识别全部运行时资源（本地优先加载，失败才回退 CDN）：
+
+- `vendor/tasks-vision/vision_bundle.mjs`：MediaPipe Tasks Vision ESM（固定版本 **0.10.35**，约 134KB）
+- `vendor/tasks-vision/wasm/`：推理引擎 wasm 全套 6 个文件（约 32MB）
+- `vendor/hand_landmarker.task`：手部关键点模型（约 7.5MB，来源为官方 storage.googleapis.com）
+
+部署后无需访问任何外部模型/CDN 即可运行手势识别；legacy 旧版 @mediapipe/hands（第三层降级）仍走 CDN。
+整站总体积约 40MB（vendor ≈ 32.7MB + 素材 ≈ 0.6MB + 代码 ≈ 0.1MB）。
+
 ## 操作说明
 
 | 操作 | 说明 |

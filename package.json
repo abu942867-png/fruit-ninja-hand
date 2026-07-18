@@ -1,0 +1,9 @@
+{
+  "name": "fruit-ninja-hand",
+  "version": "1.0.0",
+  "private": true,
+  "description": "摄像头手势识别版水果忍者（纯原生 HTML/CSS/JS，零依赖）",
+  "scripts": {
+    "dev": "node server.js"
+  }
+}

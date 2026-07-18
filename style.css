@@ -1,0 +1,255 @@
+/* ========== 手势切水果 · 全局样式 ========== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1020;
+  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game-container {
+  position: fixed;
+  inset: 0;
+}
+
+/* ---------- 分层：摄像头背景 → 遮罩 → Canvas ---------- */
+#bg-video {
+  position: absolute;
+  /* 尺寸与位置由 js/viewfit.js 显式计算（与刀尖映射共用 cover 参数） */
+  z-index: 1;
+  transform: scaleX(-1); /* 水平镜像：像照镜子 */
+  background: #000;
+  pointer-events: none;
+}
+
+#bg-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.35); /* 默认浓度，[ / ] 键调节 */
+  pointer-events: none;
+}
+
+#game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 3;
+  touch-action: none; /* 禁止触摸滚动，保证滑动切割 */
+  cursor: crosshair;
+  /* 有摄像头背景时保持透明，由 draw 逻辑决定是否画背景图 */
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------- 资源加载进度条 ---------- */
+#loader {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #101a3a 0%, #0b1020 60%, #160e2a 100%);
+  transition: opacity 0.4s;
+}
+
+#loader.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#loader-box {
+  width: min(420px, 80vw);
+  text-align: center;
+}
+
+#loader-title {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: #8fffb0;
+  text-shadow: 0 2px 18px rgba(60, 224, 127, 0.45);
+  margin-bottom: 26px;
+}
+
+#loader-bar-wrap {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+#loader-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3ce07f, #8fffb0);
+  transition: width 0.15s;
+}
+
+#loader-text {
+  margin-top: 12px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ---------- 顶部提示条 ---------- */
+#banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(20, 28, 52, 0.85);
+  border: 1px solid rgba(120, 160, 255, 0.35);
+  color: #cfe0ff;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
+  z-index: 30;
+  backdrop-filter: blur(6px);
+  transition: opacity 0.3s;
+}
+
+/* ---------- 摄像头授权引导 ---------- */
+#camera-prompt {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 16px 26px;
+  border-radius: 14px;
+  background: rgba(10, 16, 34, 0.9);
+  border: 1px solid rgba(255, 200, 80, 0.5);
+  color: #ffe1a0;
+  font-size: 15px;
+  text-align: center;
+  z-index: 40;
+  pointer-events: none;
+}
+
+#camera-prompt .spinner {
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 10px;
+  border: 3px solid rgba(255, 220, 140, 0.25);
+  border-top-color: #ffd98a;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- 常驻摄像头预览小窗（右下角） ---------- */
+#cam-preview {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  transition: opacity 0.25s;
+}
+
+/* 收起时：保持渲染（视频帧仍需供给 MediaPipe 推理），仅视觉上隐藏 */
+#cam-preview.preview-off {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#cam-preview-wrap {
+  position: relative;
+  width: 176px;
+  height: 132px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(140, 140, 140, 0.55); /* 默认灰：未识别到手 */
+  /* 关键：摄像头小窗整体水平镜像，与游戏内坐标映射一致 */
+  transform: scaleX(-1);
+  background: #000;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* 识别到手：绿色辉光 */
+#cam-preview.detected #cam-preview-wrap {
+  border-color: rgba(80, 255, 150, 0.9);
+  box-shadow: 0 0 14px rgba(80, 255, 150, 0.45);
+}
+
+#cam-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#debug-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#cam-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+  z-index: 2;
+  /* 容器整体镜像了，按钮也镜像；再翻回来让 × 正显 */
+  transform: scaleX(-1);
+}
+
+#cam-close:hover {
+  background: rgba(255, 80, 80, 0.8);
+}
+
+/* ---------- 调试层文本（左下，D 切换） ---------- */
+#debug-panel {
+  position: absolute;
+  left: 12px;
+  bottom: 34px;
+  z-index: 50;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+#debug-panel.debug-off {
+  opacity: 0;
+}
+
+#debug-text {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #8fffb0;
+  font-size: 11px;
+  font-family: Consolas, monospace;
+  white-space: nowrap;
+}

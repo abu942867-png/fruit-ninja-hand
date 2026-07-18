@@ -1,0 +1,7 @@
+# 版本控制排除项
+.webbridge/
+*.log
+Thumbs.db
+.DS_Store
+node_modules/
+.tmp-*.json

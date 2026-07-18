@@ -1,0 +1,8 @@
+# Render Blueprint —— 静态站配置（字段以 Render 官方 Blueprint 规范为准）
+# https://docs.render.com/blueprint-spec
+services:
+  - type: web
+    name: fruit-ninja-hand
+    runtime: static
+    staticPublishPath: ./
+    pullRequestPreviewsEnabled: false

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>手势切水果 · Fruit Ninja Hand</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- MediaPipe Hands 与 camera_utils 通过 CDN 加载（WASM 模型文件同样指向 jsdelivr） -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+</head>
+<body>
+  <div id="game-container">
+    <!-- 第 1 层：全屏摄像头真人背景（镜像；尺寸由 js/viewfit.js 显式计算，
+         与刀尖坐标映射共用同一份 cover 参数，保证手与刀光重合） -->
+    <video id="bg-video" class="hidden" autoplay muted playsinline></video>
+    <!-- 第 2 层：半透明深色遮罩（[ / ] 键调节浓度 0~0.7） -->
+    <div id="bg-dim" class="hidden"></div>
+    <!-- 第 3 层：游戏 Canvas（有摄像头背景时透明底，否则画原版背景图） -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 资源加载进度条界面 -->
+    <div id="loader">
+      <div id="loader-box">
+        <div id="loader-title">手势切水果</div>
+        <div id="loader-bar-wrap"><div id="loader-bar"></div></div>
+        <div id="loader-text">资源加载中… 0%</div>
+      </div>
+    </div>
+
+    <!-- 顶部温和提示条（摄像头不可用 / 模式切换提示） -->
+    <div id="banner" class="hidden"></div>
+
+    <!-- 摄像头授权引导提示 -->
+    <div id="camera-prompt" class="hidden">
+      <div class="spinner"></div>
+      <p>正在请求摄像头权限…<br>请在浏览器弹窗中点击「允许」</p>
+    </div>
+
+    <!-- 常驻摄像头预览小窗（右下角）：镜像画面 + 骨架 + 刀尖光点，
+         识别到骨架绿光、丢失变灰；右上角 × 收起（按 D 或 P 重新打开） -->
+    <div id="cam-preview" class="hidden">
+      <div id="cam-preview-wrap">
+        <video id="cam-video" autoplay muted playsinline></video>
+        <canvas id="debug-canvas" width="160" height="120"></canvas>
+        <button id="cam-close" title="收起预览（D/P 重新打开）">×</button>
+      </div>
+    </div>
+
+    <!-- 调试层文本（默认隐藏，按 D 切换）：FPS / 引擎 / 推理耗时 / 外推计数 -->
+    <div id="debug-panel" class="debug-off">
+      <div id="debug-text">FPS: -- | 引擎: --</div>
+    </div>
+  </div>
+
+  <!-- 游戏模块（普通脚本、按依赖顺序加载，全局命名空间 window.FN） -->
+  <script src="js/viewfit.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/loader.js"></script>
+  <script src="js/fruit.js"></script>
+  <script src="js/blade.js"></script>
+  <script src="js/hand.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
